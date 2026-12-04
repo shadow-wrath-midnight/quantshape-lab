@@ -156,39 +156,65 @@ if placed:
             f"{resolution}³ sample points"
         )
 
+
     with left:
         st.subheader("3D geometry")
         fig = go.Figure()
         palette = ["#f59e0b", "#e76f51", "#e9c46a", "#2a9d8f",
-                   "#457b9d", "#9b5de5", "#f15bb5", "#8d6e63"]
+                "#457b9d", "#9b5de5", "#f15bb5", "#8d6e63"]
+
         axis = spec.axis
+
         for idx, item in enumerate(placed):
             mask = result.masks[item.shape_id]
+
             if not mask.any():
                 continue
+
             try:
                 verts, faces, _, _ = marching_cubes(
                     mask.astype(np.float32), level=0.5, step_size=1
                 )
-                # marching_cubes coordinates are grid indices; convert to world coords.
+
+                # Convert grid indices into world coordinates.
                 verts = spec.minimum + (verts + 0.5) * spec.step
+
                 fig.add_trace(go.Mesh3d(
                     x=verts[:, 0], y=verts[:, 1], z=verts[:, 2],
                     i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
-                    name=item.solid.name, color=palette[idx % len(palette)],
-                    opacity=0.68, flatshading=False,
+                    name=item.solid.name,
+                    color=palette[idx % len(palette)],
+                    opacity=0.68,
+                    flatshading=False,
                     hovertemplate=f"{item.solid.name}<extra></extra>"
                 ))
+
+            except ValueError as exc:
+                st.warning(f"Could not render {item.solid.name}: {exc}")
+
+        # Render the shared region once, outside the loop.
         shared = result.shared_mask
+
         if shared.any():
-            verts, faces, _, _ = marching_cubes(shared.astype(np.float32), level=0.5)
-            verts = spec.minimum + (verts + 0.5) * spec.step
-            fig.add_trace(go.Mesh3d(
-                x=verts[:, 0], y=verts[:, 1], z=verts[:, 2],
-                i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
-                name="Shared region", color="#7c3aed", opacity=0.9,
-                hovertemplate="Region occupied by 2+ solids<extra></extra>"
-            ))
+            try:
+                verts, faces, _, _ = marching_cubes(
+                    shared.astype(np.float32), level=0.5
+                )
+
+                verts = spec.minimum + (verts + 0.5) * spec.step
+
+                fig.add_trace(go.Mesh3d(
+                    x=verts[:, 0], y=verts[:, 1], z=verts[:, 2],
+                    i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
+                    name="Shared region",
+                    color="#7c3aed",
+                    opacity=0.9,
+                    hovertemplate="Region occupied by 2+ solids<extra></extra>"
+                ))
+
+            except ValueError as exc:
+                st.warning(f"Could not render shared region: {exc}")
+
         fig.update_layout(
             height=650, margin=dict(l=0, r=0, t=10, b=0),
             paper_bgcolor="#fbfaf7", plot_bgcolor="#fbfaf7",
@@ -201,6 +227,7 @@ if placed:
             ),
             legend=dict(orientation="h", y=-0.05)
         )
+
         st.plotly_chart(fig, use_container_width=True)
 
     with st.expander("How to interpret the result"):
