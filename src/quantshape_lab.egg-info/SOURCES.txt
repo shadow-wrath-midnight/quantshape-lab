@@ -1,0 +1,13 @@
+LICENSE
+README.md
+pyproject.toml
+src/quantshape/__init__.py
+src/quantshape/engine.py
+src/quantshape/geometry.py
+src/quantshape_lab.egg-info/PKG-INFO
+src/quantshape_lab.egg-info/SOURCES.txt
+src/quantshape_lab.egg-info/dependency_links.txt
+src/quantshape_lab.egg-info/requires.txt
+src/quantshape_lab.egg-info/top_level.txt
+tests/test_engine.py
+tests/test_geometry.py
